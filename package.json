@@ -1,0 +1,15 @@
+{
+  "name": "khana-scan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scan a menu, dish photo or dish name to get ingredients, calories, macros and allergens — powered by Google Gemini.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "demo": "MOCK=1 node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
