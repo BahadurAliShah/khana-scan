@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0b4f3a" />
+<title>Khana Scan — Halal check for any dish or menu</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b4f3a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'><path d='M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z'/><path d='m9 12 2 2 4-4'/></svg>" />
+<style>
+  :root {
+    --bg: #f5f3ee; --card: #fff; --ink: #17201c; --muted: #5f6b65; --line: #e4e0d6;
+    --brand: #0b4f3a; --brand-2: #127a57;
+    --halal: #0f7a4a; --halal-bg: #e4f4ea; --halal-line: #b4dfc4;
+    --haram: #b42318; --haram-bg: #fdecea; --haram-line: #f5b5ae;
+    --doubt: #a15c07; --doubt-bg: #fff3e0; --doubt-line: #f8d39c;
+    --radius: 16px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 8px 24px rgba(0,0,0,.05);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; }
+  .ic { width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.15em; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 0 16px 40px; }
+
+  .hero { background: linear-gradient(135deg, #0b4f3a 0%, #127a57 100%); color: #fff; margin: 0 0 18px; padding: 18px 16px 22px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; inset: 0; opacity: .08; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48' viewBox='0 0 48 48'%3E%3Cpath d='M24 4l6 14 14 6-14 6-6 14-6-14-14-6 14-6z' fill='none' stroke='%23fff' stroke-width='1.2'/%3E%3C/svg%3E"); }
+  .hero-in { max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .logo { width: 46px; height: 46px; border-radius: 14px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); display: grid; place-items: center; font-size: 26px; }
+  .hero h1 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+  .hero p { margin: 2px 0 0; font-size: 14px; opacity: .9; }
+  .hero .ur { white-space: nowrap; display: inline-block; font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif; font-size: 15px; opacity: .95; }
+  .badge-gem { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; background: rgba(255,255,255,.15); border: 1px solid rgba(255,255,255,.25); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  @media (max-width: 520px) { .badge-gem { display: none; } }
+
+  .layout { display: grid; gap: 18px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: 380px 1fr; align-items: start; } .panel { position: sticky; top: 16px; } }
+
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .panel { padding: 16px; }
+  .label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--muted); margin: 16px 0 8px; text-transform: uppercase; letter-spacing: .04em; }
+  .label:first-child { margin-top: 0; }
+
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; background: #efece4; border-radius: 12px; padding: 4px; }
+  .tabs button { border: 0; background: transparent; padding: 10px; border-radius: 9px; font-size: 15px; font-weight: 600; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .tabs button.active { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+
+  .photo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 14px 12px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; }
+  .btn .ic { font-size: 20px; color: var(--brand-2); }
+  .btn:active { transform: scale(.98); }
+  .btn.primary { background: var(--brand); color: #fff; border-color: var(--brand); width: 100%; font-size: 17px; margin-top: 18px; }
+  .btn.primary .ic { color: #fff; }
+  .btn.primary:disabled { opacity: .6; cursor: wait; }
+  .btn.small { min-height: 48px; width: 52px; padding: 0; }
+
+  .preview { margin-top: 12px; position: relative; display: none; }
+  .preview img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+  .preview button { position: absolute; top: 8px; right: 8px; border: 0; background: rgba(0,0,0,.65); color: #fff; border-radius: 999px; width: 34px; height: 34px; cursor: pointer; display: grid; place-items: center; font-size: 18px; }
+
+  input[type=text] { width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; font-size: 16px; background: #fff; color: var(--ink); }
+  input[type=text]:focus { outline: 2px solid var(--brand-2); border-color: transparent; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .hint { font-size: 13px; color: var(--muted); margin-top: 6px; display: flex; gap: 6px; align-items: flex-start; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip { border: 1px solid var(--line); background: #faf8f3; padding: 8px 12px; border-radius: 999px; font-size: 14px; cursor: pointer; color: var(--ink); }
+  .chip.on { background: var(--haram-bg); border-color: var(--haram-line); color: var(--haram); font-weight: 600; }
+
+  .empty { padding: 32px 20px; text-align: center; color: var(--muted); }
+  .empty .big { font-size: 52px; color: var(--brand-2); }
+  .empty h3 { color: var(--ink); margin: 8px 0 4px; font-size: 20px; }
+  .legend3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 18px auto 0; max-width: 420px; }
+  .legend3 div { border-radius: 12px; padding: 10px 6px; font-weight: 700; font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .legend3 .ic { font-size: 22px; }
+  .legend3 small { font-weight: 400; font-size: 13px; }
+  .steps { display: grid; gap: 8px; text-align: left; max-width: 420px; margin: 14px auto 0; }
+  .steps div { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; display: flex; gap: 10px; align-items: center; }
+  .steps .ic { font-size: 18px; color: var(--brand-2); }
+  .loading { padding: 40px 20px; text-align: center; }
+  .spinner { width: 44px; height: 44px; border: 4px solid var(--halal-bg); border-top-color: var(--brand); border-radius: 50%; animation: spin .9s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error { background: var(--haram-bg); color: var(--haram); border: 1px solid var(--haram-line); padding: 14px; border-radius: 12px; display: flex; gap: 8px; align-items: flex-start; }
+
+  .meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; font-size: 14px; color: var(--muted); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: #efece4; color: var(--muted); }
+  .pill.green { background: var(--halal-bg); color: var(--halal); }
+  .pill.amber { background: var(--doubt-bg); color: var(--doubt); }
+  .pill.red { background: var(--haram-bg); color: var(--haram); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .filters button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; color: var(--ink); }
+  .filters button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .filters .n { background: rgba(0,0,0,.08); border-radius: 999px; padding: 0 7px; font-size: 12px; }
+  .filters button.on .n { background: rgba(255,255,255,.2); }
+
+  .dish { margin-bottom: 16px; overflow: hidden; }
+  .verdict { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid; }
+  .verdict > .ic { font-size: 34px; }
+  .verdict .v-title { font-size: 20px; font-weight: 800; letter-spacing: .02em; display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .verdict .v-ur { font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif; font-size: 20px; font-weight: 600; }
+  .verdict .v-sum { font-size: 14px; margin-top: 2px; }
+  .verdict.halal { background: var(--halal-bg); color: var(--halal); border-color: var(--halal-line); }
+  .verdict.haram { background: var(--haram-bg); color: var(--haram); border-color: var(--haram-line); }
+  .verdict.doubtful { background: var(--doubt-bg); color: var(--doubt); border-color: var(--doubt-line); }
+  .dish-body { padding: 16px 18px 18px; }
+  .dish-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .dish h2 { margin: 0; font-size: 21px; letter-spacing: -.01em; }
+  .dish .local { font-size: 18px; color: var(--muted); margin-top: 2px; }
+  .dish .desc { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+  .kcal { text-align: right; flex-shrink: 0; }
+  .kcal b { display: flex; align-items: center; justify-content: flex-end; gap: 4px; font-size: 28px; line-height: 1; color: var(--ink); }
+  .kcal b .ic { font-size: 20px; color: #e8590c; }
+  .kcal span { font-size: 12px; color: var(--muted); }
+
+  .section-title { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 0 8px; }
+  .reasons { display: grid; gap: 8px; }
+  .reason { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid; font-size: 14px; }
+  .reason .ic { font-size: 18px; margin-top: 1px; }
+  .reason b { display: block; }
+  .reason.haram { background: var(--haram-bg); border-color: var(--haram-line); color: var(--haram); }
+  .reason.doubtful { background: var(--doubt-bg); border-color: var(--doubt-line); color: var(--doubt); }
+  .reason span { color: var(--ink); opacity: .85; }
+  .ask { background: #f3f6fb; border: 1px solid #dbe4f3; border-radius: 12px; padding: 10px 12px; }
+  .ask div { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: #1e3a6e; padding: 3px 0; }
+  .ask .ic { font-size: 16px; margin-top: 2px; }
+
+  .alert { margin-top: 14px; background: var(--haram-bg); border: 1px solid var(--haram-line); color: var(--haram); border-radius: 12px; padding: 12px 14px; font-weight: 600; font-size: 14px; }
+  .safe { margin-top: 14px; background: var(--halal-bg); color: var(--halal); border-radius: 12px; padding: 10px 14px; font-weight: 600; font-size: 14px; }
+
+  .macros { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .macro { background: #faf8f3; border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .macro b { font-size: 18px; display: block; }
+  .macro span { font-size: 12px; color: var(--muted); }
+  .bar { height: 6px; background: #ece8df; border-radius: 999px; margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 999px; }
+  .serving { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+  .allergens { display: flex; flex-wrap: wrap; gap: 8px; }
+  .al { padding: 8px 12px; border-radius: 10px; font-size: 14px; border: 1px solid; font-weight: 600; display: flex; gap: 6px; align-items: flex-start; }
+  .al small { display: block; font-size: 12px; opacity: .85; font-weight: 400; }
+  .al.contains { background: #fff1f0; border-color: #ffd0cb; color: #9f1d14; }
+  .al.may { background: #fff8eb; border-color: #fbe0b0; color: #8a5300; }
+  .al.none { background: var(--halal-bg); border-color: var(--halal-line); color: var(--halal); }
+  .al.mine { outline: 3px solid var(--haram); }
+
+  .ingredients { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ing { display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 8px; font-size: 14px; background: #f3f1ec; }
+  .ing.listed { font-weight: 600; }
+  .ing.possible { background: transparent; border: 1px dashed #c9c3b6; color: var(--muted); }
+  .ing.flag-haram { background: var(--haram-bg); color: var(--haram); border: 1px solid var(--haram-line); font-weight: 600; }
+  .ing.flag-doubtful { background: var(--doubt-bg); color: var(--doubt); border: 1px solid var(--doubt-line); font-weight: 600; }
+  .legend { font-size: 12px; color: var(--muted); margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
+  .dot { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 4px; vertical-align: -1px; }
+
+  .diet { display: flex; flex-wrap: wrap; gap: 6px; }
+  .urdu { direction: rtl; text-align: right; font-size: 18px; line-height: 1.9; background: #faf8f3; border-radius: 12px; padding: 12px 14px; font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", system-ui, sans-serif; }
+  .tip { display: flex; gap: 8px; align-items: flex-start; background: #eef4ff; color: #1d4ed8; border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 12px; }
+  .tip .ic { font-size: 18px; }
+
+  .note { padding: 14px 18px; font-size: 13px; display: flex; gap: 8px; align-items: flex-start; }
+  .sources a { color: var(--brand-2); word-break: break-word; }
+  .sources ol { margin: 6px 0 0; padding-left: 18px; }
+  .disclaimer { font-size: 12px; color: var(--muted); text-align: center; margin-top: 18px; line-height: 1.5; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-in">
+      <div class="logo" data-icon="shieldCheck"></div>
+      <div>
+        <h1>Khana Scan</h1>
+        <p>Halal check · ingredients · calories <span class="ur">· حلال یا حرام؟</span></p>
+      </div>
+      <span class="badge-gem"><span data-icon="sparkles"></span> Powered by Gemini</span>
+    </div>
+  </header>
+<div class="wrap">
+
+  <div class="layout">
+    <section class="card panel">
+      <div class="label"><span data-icon="utensils"></span> 1 · What are you eating?</div>
+      <div class="photo-btns">
+        <button class="btn" type="button" id="btnCamera"><span data-icon="camera"></span> Take photo</button>
+        <button class="btn" type="button" id="btnUpload"><span data-icon="image"></span> Upload</button>
+      </div>
+      <input type="file" id="fileCamera" accept="image/*" capture="environment" hidden />
+      <input type="file" id="fileUpload" accept="image/*" hidden />
+      <div class="preview" id="preview">
+        <img id="previewImg" alt="Selected photo" />
+        <button type="button" id="clearImg" aria-label="Remove photo"><span data-icon="x"></span></button>
+      </div>
+      <div class="hint">Menu card, a dish on your table, or a food packet's ingredient list.</div>
+      <input type="text" id="dishName" placeholder="Dish name, e.g. Nihari (photo optional)" style="margin-top:10px" />
+
+      <div class="label"><span data-icon="mapPin"></span> 2 · Where are you?</div>
+      <div class="row">
+        <input type="text" id="city" placeholder="City, e.g. Haripur or London" />
+        <button class="btn small" type="button" id="btnLocate" title="Use my location" aria-label="Use my location"><span data-icon="locate"></span></button>
+      </div>
+      <div class="hint" id="locHint">Halal status depends on where you are — meat sources differ by city and country.</div>
+
+      <div id="allergySection">
+        <div class="label"><span data-icon="alert"></span> 3 · My allergies (saved on this device)</div>
+        <div class="chips" id="allergyChips"></div>
+      </div>
+
+      <button class="btn primary" id="btnAnalyze" type="button"><span data-icon="scan"></span> Check if it's Halal</button>
+    </section>
+
+    <section class="results" id="results">
+      <div class="card empty">
+        <div class="big" data-icon="shieldCheck"></div>
+        <h3>Is it Halal? Find out before you eat.</h3>
+        <p>Type a dish name — or add a photo of a menu or plate.</p>
+        <div class="legend3">
+          <div style="background:var(--halal-bg);color:var(--halal)"><span data-icon="checkCircle"></span>Halal<small>حلال</small></div>
+          <div style="background:var(--doubt-bg);color:var(--doubt)"><span data-icon="helpCircle"></span>Doubtful<small>مشکوک</small></div>
+          <div style="background:var(--haram-bg);color:var(--haram)"><span data-icon="xOctagon"></span>Haram<small>حرام</small></div>
+        </div>
+        <div class="steps">
+          <div><span data-icon="shieldCheck"></span><span><b>Halal verdict</b> with the exact ingredient behind it</span></div>
+          <div><span data-icon="message"></span><span><b>What to ask</b> the restaurant when it's doubtful</span></div>
+          <div><span data-icon="flame"></span><span><b>Calories &amp; macros</b> per serving</span></div>
+          <div><span data-icon="alert"></span><span><b>Allergens</b> each dish contains</span></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <p class="disclaimer">Khana Scan gives AI guidance, not a fatwa. Ingredients vary by restaurant — when in doubt, ask the restaurant or look for halal certification.</p>
+</div>
+
+<script>
+// ---- Icons: Lucide icon set (the same icons react-icons ships as "lu"), inlined as SVG so no install is needed
+const ICONS = {
+  shieldCheck: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  checkCircle: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+  xOctagon: '<polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><path d="m15 9-6 6M9 9l6 6"/>',
+  helpCircle: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+  camera: '<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  locate: '<line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/>',
+  scan: '<path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.9-1.9"/>',
+  flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4M12 17h.01"/>',
+  leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
+  info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  globe: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  sparkles: '<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>',
+  wheat: '<path d="M2 22 16 8M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM7.47 8.53 9 7l1.53 1.53a3.5 3.5 0 0 1 0 4.94L9 15l-1.53-1.53a3.5 3.5 0 0 1 0-4.94ZM11.47 4.53 13 3l1.53 1.53a3.5 3.5 0 0 1 0 4.94L13 11l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"/>',
+};
+const ic = (name) =>
+  `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ""}</svg>`;
+document.querySelectorAll("[data-icon]").forEach((el) => (el.innerHTML = ic(el.dataset.icon)));
+
+const $ = (id) => document.getElementById(id);
+// Turn the personal "My allergies" picker on/off. Each dish still lists its allergens either way.
+const SHOW_MY_ALLERGIES = false;
+const ALLERGIES = ["Peanuts", "Tree nuts", "Milk", "Eggs", "Gluten", "Soy", "Fish", "Shellfish", "Sesame", "Mustard"];
+const ALLERGY_MATCH = {
+  "Peanuts": ["peanut"], "Tree nuts": ["tree nut", "nut", "cashew", "almond", "pistachio", "walnut"],
+  "Milk": ["milk", "dairy", "lactose"], "Eggs": ["egg"], "Gluten": ["gluten", "wheat"], "Soy": ["soy"],
+  "Fish": ["fish"], "Shellfish": ["shellfish", "crustacean", "mollus", "shrimp", "prawn"], "Sesame": ["sesame"], "Mustard": ["mustard"],
+};
+const SUGGEST = ["Pepperoni Pizza", "Tiramisu", "Gummy Bears", "Chicken Karahi", "Beef Burger", "Prawn Tempura", "Marshmallows", "Nihari"];
+const VERDICT = {
+  halal: { icon: "checkCircle", en: "HALAL", ur: "حلال", cls: "halal" },
+  doubtful: { icon: "helpCircle", en: "DOUBTFUL", ur: "مشکوک", cls: "doubtful", sub: "Mashbooh" },
+  haram: { icon: "xOctagon", en: "HARAM", ur: "حرام", cls: "haram" },
+};
+
+let imageData = null;
+let coords = null;
+let lastData = null;
+let filter = "all";
+let myAllergies = [];
+try { myAllergies = JSON.parse(localStorage.getItem("ks_allergies") || "[]"); } catch {}
+if (!SHOW_MY_ALLERGIES) { myAllergies = []; $("allergySection").style.display = "none"; }
+try { $("city").value = localStorage.getItem("ks_city") || ""; } catch {}
+
+function esc(s) { return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+
+if ($("suggestions")) SUGGEST.forEach((s) => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "chip"; b.textContent = s;
+  b.onclick = () => { $("dishName").value = s; };
+  $("suggestions").appendChild(b);
+});
+
+function renderAllergies() {
+  $("allergyChips").innerHTML = "";
+  ALLERGIES.forEach((a) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "chip" + (myAllergies.includes(a) ? " on" : "");
+    b.textContent = a;
+    b.onclick = () => {
+      myAllergies = myAllergies.includes(a) ? myAllergies.filter((x) => x !== a) : [...myAllergies, a];
+      try { localStorage.setItem("ks_allergies", JSON.stringify(myAllergies)); } catch {}
+      renderAllergies();
+    };
+    $("allergyChips").appendChild(b);
+  });
+}
+renderAllergies();
+
+// ---- photo (compress so it uploads fast on mobile data)
+$("btnCamera").onclick = () => $("fileCamera").click();
+$("btnUpload").onclick = () => $("fileUpload").click();
+$("fileCamera").onchange = (e) => loadImage(e.target.files[0]);
+$("fileUpload").onchange = (e) => loadImage(e.target.files[0]);
+$("clearImg").onclick = () => { imageData = null; $("preview").style.display = "none"; $("fileCamera").value = ""; $("fileUpload").value = ""; };
+
+function loadImage(file) {
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const max = 1600;
+      const scale = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      imageData = c.toDataURL("image/jpeg", 0.85);
+      $("previewImg").src = imageData;
+      $("preview").style.display = "block";
+    };
+    img.onerror = () => alert("Couldn't read that image. Try a JPG or PNG.");
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+// ---- location
+const CITIES = [
+  ["Haripur", 33.9946, 72.9106], ["Abbottabad", 34.1688, 73.2215], ["Islamabad", 33.6844, 73.0479], ["Rawalpindi", 33.5651, 73.0169],
+  ["Taxila", 33.7463, 72.8397], ["Wah Cantt", 33.7715, 72.7511], ["Attock", 33.7660, 72.3609], ["Mansehra", 34.3302, 73.1968],
+  ["Peshawar", 34.0151, 71.5249], ["Mardan", 34.1986, 72.0404], ["Swabi", 34.1202, 72.4702], ["Nowshera", 34.0153, 71.9747],
+  ["Murree", 33.9070, 73.3943], ["Lahore", 31.5204, 74.3587], ["Karachi", 24.8607, 67.0011], ["Faisalabad", 31.4504, 73.1350],
+  ["Multan", 30.1575, 71.5249], ["Gujranwala", 32.1877, 74.1945], ["Sialkot", 32.4945, 74.5229], ["Quetta", 30.1798, 66.9750],
+  ["Hyderabad", 25.3960, 68.3578], ["Muzaffarabad", 34.3700, 73.4711], ["Gilgit", 35.9208, 74.3089], ["Sargodha", 32.0836, 72.6711],
+];
+function nearestCity(lat, lng) {
+  let best = null, bestKm = Infinity;
+  for (const [name, la, lo] of CITIES) {
+    const km = Math.hypot((la - lat) * 111, (lo - lng) * 111 * Math.cos((lat * Math.PI) / 180));
+    if (km < bestKm) { bestKm = km; best = name; }
+  }
+  return bestKm <= 15 ? best : null;
+}
+async function cityFromCoords(lat, lng) {
+  try {
+    const ctrl = new AbortController(); setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`, { signal: ctrl.signal });
+    const j = await r.json();
+    const name = j.city || j.locality;
+    if (name) return [name, j.countryName].filter(Boolean).join(", ");
+  } catch {}
+  return nearestCity(lat, lng);
+}
+
+$("btnLocate").onclick = () => {
+  if (!navigator.geolocation) return alert("Location is not available in this browser. Type your city instead.");
+  $("locHint").textContent = "Getting your location…";
+  navigator.geolocation.getCurrentPosition(
+    async (p) => {
+      coords = { lat: p.coords.latitude, lng: p.coords.longitude };
+      const name = await cityFromCoords(coords.lat, coords.lng);
+      if (name) {
+        $("city").value = name;
+        $("locHint").innerHTML = `${ic("mapPin")} Location found: ${esc(name)}`;
+      } else {
+        $("city").value = "";
+        $("city").placeholder = `Near ${coords.lat.toFixed(2)}, ${coords.lng.toFixed(2)}`;
+        $("locHint").textContent = "Location found — type your city name for better results.";
+      }
+    },
+    () => { $("locHint").textContent = "Couldn't get location (needs HTTPS or permission). Please type your city."; },
+    { enableHighAccuracy: false, timeout: 10000 }
+  );
+};
+
+// ---- analyze
+const LOADING_MSGS = ["Reading your food…", "Checking every ingredient for Halal…", "Looking for hidden pork, alcohol & gelatin…", "Counting calories…"];
+$("btnAnalyze").onclick = async () => {
+  const dishName = $("dishName").value.trim();
+  const image = imageData;
+  if (!image && !dishName) {
+    return showError("Type a dish name (or add a photo) first.");
+  }
+  const city = $("city").value.trim();
+  try { localStorage.setItem("ks_city", city); } catch {}
+
+  $("btnAnalyze").disabled = true;
+  let i = 0;
+  $("results").innerHTML = `<div class="card loading"><div class="spinner"></div><div id="loadMsg">${LOADING_MSGS[0]}</div></div>`;
+  const timer = setInterval(() => { i = (i + 1) % LOADING_MSGS.length; const el = $("loadMsg"); if (el) el.textContent = LOADING_MSGS[i]; }, 2200);
+  if (window.innerWidth < 900) $("results").scrollIntoView({ behavior: "smooth" });
+
+  try {
+    const r = await fetch("/api/analyze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ dishName, city, coords: city ? null : coords, image, allergies: myAllergies }),
+    });
+    const data = await r.json().catch(() => ({ error: "Server returned an invalid response." }));
+    if (!r.ok || data.error) throw new Error(data.error || "Something went wrong.");
+    lastData = data; filter = "all";
+    renderResults();
+  } catch (e) {
+    showError(e.message);
+  } finally {
+    clearInterval(timer);
+    $("btnAnalyze").disabled = false;
+  }
+};
+
+function showError(msg) {
+  $("results").innerHTML = `<div class="error">${ic("alert")}<span>${esc(msg)}</span></div>`;
+}
+
+function myMatches(allergens) {
+  const hits = new Set();
+  for (const a of allergens || []) {
+    const name = (a.name + " " + (a.from || "")).toLowerCase();
+    for (const mine of myAllergies) {
+      if ((ALLERGY_MATCH[mine] || [mine.toLowerCase()]).some((w) => name.includes(w))) hits.add(a.name);
+    }
+  }
+  return hits;
+}
+
+function macro(label, val, unit, max, color) {
+  const v = Number(val) || 0;
+  return `<div class="macro"><b>${esc(v)}${unit}</b><span>${label}</span><div class="bar"><i style="width:${Math.min(100, (v / max) * 100)}%;background:${color}"></i></div></div>`;
+}
+
+const statusOf = (d) => (VERDICT[d.halal?.status] ? d.halal.status : "doubtful");
+
+function renderResults() {
+  const data = lastData;
+  const dishes = data.dishes || [];
+  const counts = { halal: 0, doubtful: 0, haram: 0 };
+  dishes.forEach((d) => counts[statusOf(d)]++);
+
+  let html = `<div class="meta">
+      <span style="display:inline-flex;gap:4px;align-items:center">${ic("mapPin")} ${esc(data.city || "Unknown city")}</span>
+      <span class="pill">${esc({ menu: "Menu", dish_photo: "Dish photo", dish_name: "Dish name", not_food: "Not food" }[data.inputType] || "Result")}</span>
+      ${data.searched ? `<span class="pill green">${ic("globe")} Google Search used</span>` : ""}
+    </div>`;
+
+  if (!dishes.length) {
+    html += `<div class="card empty"><div class="big">${ic("info")}</div><h3>No food found</h3><p>${esc(data.notes || "Try a clearer photo or type the dish name.")}</p></div>`;
+    $("results").innerHTML = html;
+    return;
+  }
+
+  if (dishes.length > 1) {
+    const fb = (key, label, icon) =>
+      `<button type="button" data-filter="${key}" class="${filter === key ? "on" : ""}">${icon ? ic(icon) : ""}${label} <span class="n">${key === "all" ? dishes.length : counts[key]}</span></button>`;
+    html += `<div class="filters">${fb("all", "All")}${fb("halal", "Halal", "checkCircle")}${fb("doubtful", "Doubtful", "helpCircle")}${fb("haram", "Haram", "xOctagon")}</div>`;
+  }
+
+  const shown = dishes.filter((d) => filter === "all" || statusOf(d) === filter);
+  if (!shown.length) html += `<div class="card empty"><p>No ${esc(filter)} dishes in this result.</p></div>`;
+
+  for (const d of shown) {
+    const n = d.nutrition || {};
+    const h = d.halal || {};
+    const v = VERDICT[statusOf(d)];
+    const mine = myMatches(d.allergens);
+    const geminiAlerts = SHOW_MY_ALLERGIES ? d.userAlerts || [] : [];
+    const extra = [...mine]
+      .filter((a) => !geminiAlerts.some((t) => t.toLowerCase().includes(String(a).toLowerCase())))
+      .map((a) => `Contains/may contain ${a} — on your allergy list`);
+    const alerts = [...geminiAlerts, ...extra];
+    const src = { menu: "From the menu", recipe_search: "Typical recipe", image: "From photo" }[d.ingredientSource] || "Ingredients";
+    const conf = { high: ["green", "High confidence"], medium: ["amber", "Medium confidence"], low: ["red", "Low confidence"] }[d.confidence] || ["", ""];
+
+    html += `<article class="card dish">
+      <div class="verdict ${v.cls}">
+        ${ic(v.icon)}
+        <div>
+          <div class="v-title">${v.en}${v.sub ? ` <span style="font-size:14px;font-weight:600">(${v.sub})</span>` : ""} <span class="v-ur">${v.ur}</span></div>
+          ${h.summary ? `<div class="v-sum">${esc(h.summary)}</div>` : ""}
+        </div>
+      </div>
+      <div class="dish-body">
+        <div class="dish-head">
+          <div>
+            <h2>${esc(d.name)}</h2>
+            ${d.localName ? `<div class="local">${esc(d.localName)}</div>` : ""}
+            <p class="desc">${esc(d.description)}</p>
+            <div class="meta" style="margin:8px 0 0"><span class="pill">${esc(src)}</span>${conf[1] ? `<span class="pill ${conf[0]}">${conf[1]}</span>` : ""}</div>
+          </div>
+          <div class="kcal"><b>${ic("flame")}${esc(n.calories ?? "–")}</b><span>kcal / serving</span></div>
+        </div>
+
+        ${(h.reasons || []).length ? `<div class="section-title">${ic("shieldCheck")} Why</div><div class="reasons">${h.reasons
+          .map((r) => `<div class="reason ${r.level === "haram" ? "haram" : "doubtful"}">${ic(r.level === "haram" ? "xOctagon" : "helpCircle")}<div><b>${esc(r.ingredient)}</b><span>${esc(r.issue)}</span></div></div>`)
+          .join("")}</div>` : ""}
+
+        ${(h.askRestaurant || []).length ? `<div class="section-title">${ic("message")} Ask the restaurant</div><div class="ask">${h.askRestaurant
+          .map((q) => `<div>${ic("message")}<span>${esc(q)}</span></div>`).join("")}</div>` : ""}
+
+        ${h.urdu ? `<div class="urdu" style="margin-top:12px">${esc(h.urdu)}</div>` : ""}
+
+        ${alerts.length ? `<div class="alert">${alerts.map((a) => `<div>${esc(a)}</div>`).join("")}</div>`
+          : myAllergies.length ? `<div class="safe">None of your allergies found — still confirm with the restaurant.</div>` : ""}
+
+        <div class="section-title">${ic("list")} Ingredients</div>
+        <div class="ingredients">${(d.ingredients || []).map((i) => {
+          const f = i.halalFlag === "haram" ? "flag-haram" : i.halalFlag === "doubtful" ? "flag-doubtful" : "";
+          const icon = i.halalFlag === "haram" ? ic("xOctagon") : i.halalFlag === "doubtful" ? ic("helpCircle") : "";
+          return `<span class="ing ${esc(i.certainty)} ${f}">${icon}${esc(i.name)}</span>`;
+        }).join("")}</div>
+        <div class="legend">
+          <span><i class="dot" style="background:var(--haram)"></i>Haram</span>
+          <span><i class="dot" style="background:var(--doubt)"></i>Doubtful</span>
+          <span><i class="dot" style="border:1px dashed #b9b2a3"></i>Varies by restaurant</span>
+        </div>
+
+        <div class="section-title">${ic("activity")} Nutrition (estimate)</div>
+        <div class="macros">
+          ${macro("Protein", n.protein_g, "g", 60, "#127a57")}
+          ${macro("Carbs", n.carbs_g, "g", 120, "#d97706")}
+          ${macro("Fat", n.fat_g, "g", 60, "#dc2626")}
+          ${macro("Fiber", n.fiber_g, "g", 15, "#0891b2")}
+          ${macro("Sugar", n.sugar_g, "g", 50, "#db2777")}
+          ${macro("Sodium", n.sodium_mg, "mg", 2300, "#6b7280")}
+        </div>
+        <div class="serving">Serving: ${esc(n.servingSize || "1 serving")}</div>
+
+        <div class="section-title">${ic("alert")} Allergens</div>
+        <div class="allergens">
+          ${(d.allergens || []).length ? d.allergens.map((a) => `<div class="al ${a.level === "contains" ? "contains" : "may"} ${mine.has(a.name) ? "mine" : ""}">
+              ${ic("alert")}<div>${esc(a.name)} <small>${a.level === "contains" ? "Contains" : "May contain"}${a.from ? " · " + esc(a.from) : ""}</small></div></div>`).join("")
+            : `<div class="al none">${ic("checkCircle")} No major allergens expected</div>`}
+        </div>
+
+        <div class="section-title">${ic("leaf")} Diet</div>
+        <div class="diet">
+          <span class="pill ${d.diet?.vegetarian ? "green" : ""}">${ic(d.diet?.vegetarian ? "leaf" : "utensils")} ${d.diet?.vegetarian ? "Vegetarian" : "Non-veg"}</span>
+          ${d.diet?.vegan ? `<span class="pill green">${ic("leaf")} Vegan</span>` : ""}
+          <span class="pill ${d.diet?.glutenFree ? "green" : "amber"}">${ic("wheat")} ${d.diet?.glutenFree ? "Gluten-free" : "Has gluten"}</span>
+        </div>
+
+        ${d.urdu ? `<div class="section-title">اردو خلاصہ</div><div class="urdu">${esc(d.urdu)}</div>` : ""}
+        ${d.healthTip ? `<div class="tip">${ic("bulb")}<span>${esc(d.healthTip)}</span></div>` : ""}
+      </div>
+    </article>`;
+  }
+
+  if (data.notes) html += `<div class="card note">${ic("info")}<span>${esc(data.notes)}</span></div>`;
+  if ((data.sources || []).length) {
+    html += `<div class="card note sources" style="margin-top:12px">${ic("globe")}<div><b>Sources Gemini searched</b><ol>${data.sources
+      .map((s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a></li>`).join("")}</ol></div></div>`;
+  }
+  $("results").innerHTML = html;
+  $("results").querySelectorAll("[data-filter]").forEach((b) => (b.onclick = () => { filter = b.dataset.filter; renderResults(); }));
+}
+</script>
+</body>
+</html>
